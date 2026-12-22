@@ -57,6 +57,37 @@ test_that("eligibility failures and empty input return NA", {
   ))
   expect_true(all(is.na(empty$scores$Value)))
   expect_true(all(empty$scores$Status == "no_input_data"))
+  expect_equal(dim(empty$meth_mat), c(0L, 0L))
+
+  excluded <- calculate_heterogeneity(list(
+    long_data = data.frame(), genome_info = list(cpg_pos = c(12L, 30L))
+  ))
+  expect_equal(dim(excluded$meth_mat), c(0L, 2L))
+  expect_identical(colnames(excluded$meth_mat), c("12", "30"))
+})
+
+test_that("zero QC records are not reported as zero methylation", {
+  excluded <- list(
+    long_data = data.frame(),
+    read_summary = data.frame(Pattern = "excluded (Low Conversion)"),
+    genome_info = list(cpg_pos = c(10L, 20L))
+  )
+  empty <- calculate_quma_stats(excluded, mode = "NGS")
+  expect_true(is.na(empty$overall))
+  expect_identical(empty$status, "no_input_data")
+  expect_equal(empty$cpg_table$Position, c(10L, 20L))
+  expect_true(all(empty$cpg_table$Num_Total == 0L))
+  expect_true(all(is.na(empty$cpg_table$Meth_Pct)))
+
+  unmethylated <- list(
+    long_data = data.frame(ReadID = "Read1", Position = c(10L, 20L),
+                           Methylation = c(0L, 0L)),
+    read_summary = data.frame(Pattern = "Passed", Meth_Pct = 0),
+    genome_info = list(cpg_pos = c(10L, 20L))
+  )
+  observed <- calculate_quma_stats(unmethylated, mode = "Sanger")
+  expect_equal(observed$overall, 0)
+  expect_identical(observed$status, "ok")
 })
 
 make_group_sample <- function(id, methylation, positions = c(1L, 3L)) {

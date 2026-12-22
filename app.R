@@ -356,19 +356,41 @@ create_comp_barplot <- function(summary_df, sample_values = NULL) {
 }
 
 create_diff_plot <- function(site_table, g1_name="Group 1", g2_name="Group 2") {
-  if(is.null(site_table)) return(NULL)
-  df <- site_table %>% mutate(Delta = Pct_1 - Pct_2)
-  ggplot(df, aes(x=factor(Position), y=Delta, fill=as.character(Delta>0))) + 
-    geom_bar(stat="identity", na.rm = TRUE) +
+  if (is.null(site_table) || !nrow(site_table)) return(NULL)
+  df <- site_table %>% mutate(Delta = Pct_2 - Pct_1)
+  df$Significance <- ifelse(
+    is.finite(df$FDR), ifelse(df$FDR < 0.05, "*", "ns"), "NE"
+  )
+  df$Mark_Y <- ifelse(
+    df$Delta >= 0, pmax(df$Delta + 7, 8), pmin(df$Delta - 7, -8)
+  )
+  df$Mark_Y[!is.finite(df$Mark_Y)] <- 8
+  significance_key <- "* BH-adjusted p < 0.05; ns: adjusted p >= 0.05"
+  if (any(df$Significance == "NE"))
+    significance_key <- paste0(significance_key, "; NE: not estimable")
+  ggplot(df, aes(x=factor(Position), y=Delta, fill=as.character(Delta>0))) +
+    geom_col(width = 0.72, na.rm = TRUE) +
     scale_fill_manual(
       name = "",
-      values = c("TRUE"="firebrick", "FALSE"="steelblue"), 
+      values = c("TRUE"="#D55E00", "FALSE"="#0072B2"),
       breaks = c("TRUE", "FALSE"),
-      labels = c(paste(g1_name, "Higher"), paste(g2_name, "Higher"))
-    ) + 
-    theme_minimal() + 
-    labs(title=paste0("Methylation Difference (", g1_name, " vs ", g2_name, ")"), y = "Delta %", x = "CpG Position") +
-    theme(axis.text.x = element_text(angle=90, vjust=0.5))
+      labels = c(paste(g2_name, "higher"), paste(g1_name, "higher"))
+    ) +
+    geom_point(aes(colour = as.character(Delta > 0)), size = 1.5,
+               na.rm = TRUE, show.legend = FALSE) +
+    scale_colour_manual(values = c("TRUE"="#D55E00", "FALSE"="#0072B2"),
+                        guide = "none") +
+    geom_text(aes(x = factor(Position), y = Mark_Y, label = Significance),
+              inherit.aes = FALSE, size = 5.2, na.rm = TRUE) +
+    geom_hline(yintercept = 0, colour = "grey35") +
+    scale_y_continuous(breaks = seq(-100, 100, 50), limits = c(-116, 116)) +
+    theme_minimal() +
+    labs(title = paste0("CpG-level methylation difference: ", g2_name,
+                        " minus ", g1_name),
+         subtitle = significance_key,
+         y = "Difference (percentage points)", x = "CpG position (bp)") +
+    theme(axis.text.x = element_text(angle = 90, vjust = 0.5),
+          plot.subtitle = element_text(hjust = 1, size = 9))
 }
 
 # ==============================================================================
@@ -393,10 +415,10 @@ ui <- page_navbar(
               ),
               p(
                 strong("Citation: "),
-                "Kubota, A., Kobayashi, H., & Tajima, A. (2026). PANDA: Read-Level Phased Analysis of DNA Amplicons for Methylation Studies. ",
-                em("bioRxiv"), ". ",
-                a("https://doi.org/10.64898/2026.04.01.715790",
-                  href = "https://doi.org/10.64898/2026.04.01.715790",
+                "Kubota, A., Kobayashi, H., & Tajima, A. (2026). PANDA: phased analysis of DNA amplicons for read-level methylation profiling and heterogeneity assessment. ",
+                em("Frontiers in Bioinformatics"), ", 6:2009150. ",
+                a("https://doi.org/10.3389/fbinf.2026.2009150",
+                  href = "https://doi.org/10.3389/fbinf.2026.2009150",
                   target = "_blank")
               ),
 

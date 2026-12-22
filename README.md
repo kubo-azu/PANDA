@@ -10,9 +10,10 @@ interface, using the same analysis concepts for Sanger and amplicon-NGS data.
 **💡 Web version:** PANDA can be explored in a browser at
 <https://huggingface.co/spaces/kubo-azu/PANDA>.
 
-**💡 Please cite:** Kubota, A., Kobayashi, H., & Tajima, A. (2026). PANDA:
-Read-Level Phased Analysis of DNA Amplicons for Methylation Studies.
-*bioRxiv*. <https://doi.org/10.64898/2026.04.01.715790>.
+**💡 Please cite:**  Kubota, A., Kobayashi, H., & Tajima, A. (2026). PANDA: 
+phased analysis of DNA amplicons for read-level methylation profiling and 
+heterogeneity assessment. *Frontiers in Bioinformatics*, 6:2009150. 
+<https://doi.org/10.3389/fbinf.2026.2009150>.
 
 PANDA is designed for questions in which the methylation state of individual
 DNA molecules matters, including allele-specific methylation (ASM), imprinting
@@ -419,6 +420,10 @@ panda compare RESULTS_DIR \
 ```
 
 The command writes CpG-level differences, statistics, and comparison PDFs.
+The difference plot shows group B minus group A in percentage points, with
+`*` for CpGs having BH-adjusted `p < 0.05`, `ns` for estimable CpGs above
+that threshold, and `NE` where a CpG-level test was not estimable. Exact
+adjusted p-values and test status are provided in the `_sites.csv` file.
 Summary bars and standard deviations are calculated from sample-level overall
 methylation values, and the individual sample values are plotted explicitly.
 The overall Wilcoxon rank-sum test is reported only when each group contains at
