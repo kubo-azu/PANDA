@@ -7,5 +7,9 @@ rsconnect/
 
 # Local analysis outputs and runtime logs
 results/
+# Controlled benchmark data and generator prepared as a manuscript supplement
+PANDA_Controlled_Benchmarks/
+PANDA_controlled_benchmark_data_generation.R
+tools/PANDA_pcr_bias_revised_generate.R
 panda_shiny.log
 *.log

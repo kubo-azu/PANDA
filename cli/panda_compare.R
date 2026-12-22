@@ -192,15 +192,35 @@ jsonlite::write_json(
 )
 
 site <- comparison$site_table
-site$Delta <- site$Pct_1 - site$Pct_2
+site$Delta <- site$Pct_2 - site$Pct_1
+site$Significance <- ifelse(
+  is.finite(site$FDR), ifelse(site$FDR < 0.05, "*", "ns"), "NE"
+)
+site$Mark_Y <- ifelse(
+  site$Delta >= 0, pmax(site$Delta + 7, 8), pmin(site$Delta - 7, -8)
+)
+site$Mark_Y[!is.finite(site$Mark_Y)] <- 8
+significance_key <- "* BH-adjusted p < 0.05; ns: adjusted p >= 0.05"
+if (any(site$Significance == "NE"))
+  significance_key <- paste0(significance_key, "; NE: not estimable")
 p_diff <- ggplot(site, aes(x = factor(Position), y = Delta, fill = Delta > 0)) +
   geom_col(width = 0.72, na.rm = TRUE) +
   scale_fill_manual(values = c("TRUE" = "#D55E00", "FALSE" = "#0072B2"), guide = "none") +
+  geom_point(aes(colour = Delta > 0), size = 1.5, na.rm = TRUE,
+             show.legend = FALSE) +
+  scale_colour_manual(values = c("TRUE" = "#D55E00", "FALSE" = "#0072B2"), guide = "none") +
+  geom_text(aes(x = factor(Position), y = Mark_Y, label = Significance),
+            inherit.aes = FALSE,
+            size = 5.2, na.rm = TRUE) +
   geom_hline(yintercept = 0, colour = "grey35") +
+  scale_y_continuous(breaks = seq(-100, 100, 50), limits = c(-116, 116)) +
   theme_minimal(base_size = 15) +
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5)) +
-  labs(title = paste0("Methylation difference: ", group_names[[1L]], " vs ", group_names[[2L]]),
-       x = "CpG position (bp)", y = "Difference in methylation (%)")
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5),
+        plot.subtitle = element_text(hjust = 1, size = 9)) +
+  labs(title = paste0("CpG-level methylation difference: ", group_names[[2L]],
+                      " minus ", group_names[[1L]]),
+       subtitle = significance_key,
+       x = "CpG position (bp)", y = "Difference (percentage points)")
 ggsave(diff_path, p_diff, width = 9, height = 6, device = if (capabilities("cairo")) grDevices::cairo_pdf else "pdf")
 
 bar <- comparison$sample_summary
